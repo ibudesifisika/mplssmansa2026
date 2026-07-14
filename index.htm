@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MISSION : FUTURE ME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Exo+2:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#040711;
+    --bg-panel:#0b1330;
+    --bg-panel-2:#101c42;
+    --blue:#2f6fed;
+    --blue-glow:#4fd8ff;
+    --purple:#a855f7;
+    --purple-deep:#5b21b6;
+    --white:#f5f7fb;
+    --dim:#7f93c2;
+    --good:#4fd8ff;
+    --warn:#ffb454;
+    --soft-red:#ff6b81;
+    --line:rgba(79,216,255,0.18);
+    --font-display:'Orbitron',sans-serif;
+    --font-body:'Exo 2',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:radial-gradient(ellipse at 50% -10%, #0d1c4a 0%, var(--bg-deep) 55%), var(--bg-deep);
+    color:var(--white);
+    font-family:var(--font-body);
+    overflow:hidden;
+    min-height:600px;
+    position:relative;
+  }
+  #stage{
+    position:relative;
+    width:100%;
+    height:100vh;
+    min-height:600px;
+    overflow:hidden;
+  }
+  canvas#bgcanvas{
+    position:absolute; inset:0; width:100%; height:100%;
+    opacity:0.55;
+  }
+  .scanlines{
+    position:absolute; inset:0; pointer-events:none; z-index:5;
+    background:repeating-linear-gradient(180deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 2px, transparent 4px);
+    mix-blend-mode:overlay;
+  }
+  .vignette{
+    position:absolute; inset:0; pointer-events:none; z-index:4;
+    box-shadow: inset 0 0 160px rgba(0,0,0,0.75);
+  }
+  .screen{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    flex-direction:column;
+    padding:32px;
+    opacity:0; visibility:hidden;
+    transition:opacity .5s ease;
+    z-index:10;
+  }
+  .screen.active{ opacity:1; visibility:visible; z-index:20; }
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:absolute; top:18px; right:18px; z-index:60;
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--font-mono);
+    opacity:0; pointer-events:none; transition:opacity .4s ease;
+  }
+  #hud.show{opacity:1; pointer-events:auto;}
+  .fp-badge{
+    position:relative;
+    background:linear-gradient(135deg, rgba(47,111,237,0.25), rgba(168,85,247,0.2));
+    border:1px solid var(--blue-glow);
+    clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+    padding:8px 16px;
+    font-size:13px;
+    letter-spacing:1px;
+    color:var(--blue-glow);
+    text-shadow:0 0 8px rgba(79,216,255,0.7);
+    display:flex; gap:8px; align-items:baseline;
+    animation:hudflicker 4s infinite;
+    transition: transform 0.15s ease-in-out;
+  }
+  .fp-badge b{font-size:16px; color:var(--white); font-family:var(--font-display);}
+  @keyframes hudflicker{0%,96%,100%{filter:brightness(1);} 97%{filter:brightness(1.4);} 98%{filter:brightness(0.85);}}
+  #muteBtn{
+    width:34px; height:34px; border-radius:50%;
+    border:1px solid var(--line); background:rgba(255,255,255,0.03);
+    color:var(--dim); cursor:pointer; font-size:14px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #muteBtn:hover{color:var(--white); border-color:var(--blue-glow);}
+
+  /* ---------- Typography & Inputs ---------- */
+  .eyebrow{
+    font-family:var(--font-mono); letter-spacing:4px; font-size:12px;
+    color:var(--blue-glow); text-transform:uppercase; opacity:.85;
+  }
+  h1,h2,h3{font-family:var(--font-display); font-weight:700; letter-spacing:2px;}
+  .glow-text{
+    text-shadow:0 0 18px rgba(79,216,255,0.55), 0 0 40px rgba(168,85,247,0.25);
+  }
+  .btn{
+    font-family:var(--font-mono);
+    letter-spacing:2px;
+    font-size:14px;
+    color:var(--white);
+    background:linear-gradient(135deg, rgba(47,111,237,0.35), rgba(168,85,247,0.28));
+    border:1px solid var(--blue-glow);
+    padding:14px 34px;
+    cursor:pointer;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+    transition:all .2s ease;
+    text-transform:uppercase;
+  }
+  .btn:hover{
+    background:linear-gradient(135deg, rgba(47,111,237,0.55), rgba(168,85,247,0.45));
+    box-shadow:0 0 24px rgba(79,216,255,0.45);
+    transform:translateY(-1px);
+  }
+  .cyber-input {
+    width: 100%; padding: 12px 14px; font-family: var(--font-mono); font-size: 13px;
+    background: rgba(0,0,0,0.4); border: 1px solid var(--line); color: var(--white); border-radius: 5px;
+    text-align: center; outline: none; transition: all 0.2s;
+  }
+  .cyber-input:focus { border-color: var(--blue-glow); box-shadow: 0 0 10px rgba(79,216,255,0.3); }
+  .btn:disabled{opacity:.35; cursor:not-allowed; transform:none; box-shadow:none;}
+
+  /* ---------- SLIDE 1: COVER ---------- */
+  #screen-cover .cover-inner{
+    text-align:center; position:relative; z-index:10;
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+  }
+  .cover-title{
+    font-size:clamp(34px,7vw,60px);
+    line-height:1.05;
+    background:linear-gradient(90deg, var(--blue-glow), var(--white) 45%, var(--purple));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .cover-sub{font-family:var(--font-mono); color:var(--dim); font-size:13px; letter-spacing:3px;}
+  .cover-tag{font-style:italic; color:var(--dim); font-size:14px; max-width:420px; margin:4px 0;}
+  .cover-time{
+    font-family:var(--font-mono); font-size:13px; color:var(--blue-glow); letter-spacing:2px;
+    border:1px solid var(--line); padding:6px 14px; border-radius:20px;
+  }
+  .auth-box {
+    width: min(320px, 85vw); background: rgba(11,19,48,0.4); 
+    border: 1px solid var(--line); padding: 18px; border-radius: 8px;
+    display: flex; flex-direction: column; gap: 10px; margin-top: 6px;
+  }
+
+  /* ---------- SLIDE 2: PHONE / MESSAGE ---------- */
+  .phone{
+    width:min(360px,86vw);
+    background:linear-gradient(180deg, var(--bg-panel), var(--bg-panel-2));
+    border:1px solid var(--line);
+    border-radius:26px;
+    padding:26px 22px;
+    box-shadow:0 0 50px rgba(79,216,255,0.15), inset 0 0 30px rgba(168,85,247,0.06);
+    position:relative;
+  }
+  .phone::before{
+    content:''; position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    width:60px; height:5px; border-radius:4px; background:rgba(255,255,255,0.15);
+  }
+  .phone-head{
+    font-family:var(--font-mono); font-size:11px; color:var(--dim);
+    display:flex; justify-content:space-between; margin-bottom:16px; letter-spacing:1px;
+  }
+  .msg-label{font-family:var(--font-mono); font-size:12px; color:var(--blue-glow); letter-spacing:2px; margin-bottom:12px;}
+  #msgBody{font-size:16px; line-height:1.75; min-height:180px; white-space:pre-wrap;}
+  #msgBody .cursor{display:inline-block; width:8px; height:16px; background:var(--blue-glow); animation:blink 1s step-end infinite; vertical-align:-2px;}
+  @keyframes blink{50%{opacity:0;}}
+
+  /* ---------- SLIDE 3: MISSION MAP ---------- */
+  #screen-map .map-wrap{ width:min(680px,92vw); text-align:center; }
+  .map-title{font-size:clamp(22px,4vw,32px); margin-bottom:6px;}
+  .map-list{
+    margin-top:26px; display:flex; flex-direction:column; gap:0;
+    text-align:left; position:relative;
+  }
+  .map-node{
+    display:flex; align-items:center; gap:16px;
+    padding:12px 14px; border-radius:8px; position:relative;
+    font-family:var(--font-mono); font-size:14px; letter-spacing:1px;
+    color:var(--dim);
+  }
+  .map-node .dot{
+    width:14px; height:14px; border-radius:50%; border:2px solid var(--dim);
+    flex-shrink:0; position:relative; z-index:2; background:var(--bg-deep);
+  }
+  .map-node:not(:last-child)::after{
+    content:''; position:absolute; left:20px; top:36px; width:2px; height:24px;
+    background:var(--line);
+  }
+  .map-node.done .dot{ background:var(--blue-glow); border-color:var(--blue-glow); box-shadow:0 0 10px var(--blue-glow);}
+  .map-node.done{color:var(--white);}
+  .map-node.current .dot{ background:var(--purple); border-color:var(--purple); box-shadow:0 0 14px var(--purple); animation:pulse 1.4s infinite;}
+  .map-node.current{color:var(--white); font-weight:600;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 8px var(--purple);}50%{box-shadow:0 0 20px var(--purple);}}
+
+  /* ---------- MISSION SCREENS ---------- */
+  .mission-panel{
+    width:min(620px,92vw);
+    background:rgba(11,19,48,0.55);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:30px clamp(18px,4vw,40px);
+    backdrop-filter:blur(6px);
+    position:relative;
+  }
+  .mission-tag{font-family:var(--font-mono); color:var(--purple); font-size:12px; letter-spacing:4px;}
+  .mission-title{font-size:clamp(22px,4vw,30px); margin:6px 0 18px;}
+  .mission-scenario{font-size:15.5px; line-height:1.8; color:#e4eaf7; margin-bottom:22px;}
+  .timer-wrap{margin-bottom:20px;}
+  .timer-label{font-family:var(--font-mono); font-size:11px; color:var(--dim); display:flex; justify-content:space-between; margin-bottom:6px;}
+  .timer-bar{height:5px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;}
+  .timer-fill{height:100%; background:linear-gradient(90deg,var(--blue),var(--purple)); width:100%; transition:width 1s linear;}
+  .choices{display:flex; flex-direction:column; gap:12px;}
+  .choice-btn{
+    text-align:left; padding:14px 18px; border-radius:6px; cursor:pointer;
+    background:rgba(255,255,255,0.03); color:var(--white);
+    display:flex; gap:14px; align-items:flex-start;
+    font-size:14.5px; line-height:1.5;
+    transition:all .18s ease;
+  }
+  .choice-btn .tag{
+    font-family:var(--font-mono); font-weight:700; font-size:13px;
+    width:24px; height:24px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .choice-a{border:1px solid rgba(47,111,237,0.55);}
+  .choice-a .tag{background:rgba(47,111,237,0.25); color:var(--blue-glow); border:1px solid var(--blue-glow);}
+  .choice-b{border:1px solid rgba(78,214,140,0.5);}
+  .choice-b .tag{background:rgba(78,214,140,0.18); color:#6ee7b7; border:1px solid #6ee7b7;}
+  .choice-c{border:1px solid rgba(255,107,129,0.45);}
+  .choice-c .tag{background:rgba(255,107,129,0.15); color:var(--soft-red); border:1px solid var(--soft-red);}
+  .choice-btn:hover:not(:disabled){transform:translateX(4px); background:rgba(255,255,255,0.07);}
+  .choice-btn:disabled{opacity:.4; cursor:default;}
+
+  /* Future Me reaction bubble */
+  .futureme{
+    display:flex; gap:14px; align-items:flex-start; margin-top:6px;
+  }
+  .fm-avatar{
+    width:42px; height:42px; border-radius:50%; flex-shrink:0;
+    background:conic-gradient(from 180deg, var(--blue), var(--purple), var(--blue));
+    box-shadow:0 0 16px rgba(79,216,255,0.5);
+    position:relative;
+  }
+  .fm-avatar::after{content:''; position:absolute; inset:5px; border-radius:50%; background:var(--bg-deep);}
+  .fm-bubble{
+    background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.4);
+    border-radius:4px 14px 14px 14px; padding:14px 18px; font-size:14.5px; line-height:1.7;
+    max-width:460px; min-height:60px;
+  }
+  .fm-name{font-family:var(--font-mono); font-size:11px; color:var(--purple); letter-spacing:2px; margin-bottom:4px;}
+
+  /* Result panel */
+  .result-year{font-family:var(--font-mono); font-size:12px; color:var(--dim); letter-spacing:3px;}
+  .result-sem{font-size:20px; margin:2px 0 16px; font-family:var(--font-display);}
+  .result-lines{display:flex; flex-direction:column; gap:8px; margin-bottom:18px;}
+  .result-line{display:flex; gap:10px; font-size:14.5px; line-height:1.6;}
+  .result-line .mark{flex-shrink:0;}
+  .points-pop{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:var(--font-mono); font-size:15px; color:var(--blue-glow);
+    border:1px solid var(--blue-glow); padding:6px 14px; border-radius:20px;
+    text-shadow:0 0 8px rgba(79,216,255,0.7);
+  }
+  .no-wrong{font-family:var(--font-mono); font-size:11.5px; color:var(--dim); margin-top:14px; letter-spacing:.5px;}
+
+  /* Transition loading */
+  .loading-wrap{ text-align:center; }
+  .loading-label{font-family:var(--font-mono); color:var(--blue-glow); letter-spacing:3px; font-size:13px; margin-bottom:14px;}
+  .loading-bar{width:min(360px,80vw); height:8px; background:rgba(255,255,255,0.08); border-radius:6px; overflow:hidden; margin:0 auto;}
+  .loading-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--blue),var(--purple)); transition:width 1.1s ease;}
+  .loading-pct{font-family:var(--font-mono); font-size:12px; color:var(--dim); margin-top:10px;}
+
+  /* Complete screen */
+  .complete-title{font-size:clamp(30px,6vw,54px); text-align:center;}
+  .complete-sub{font-family:var(--font-mono); color:var(--dim); letter-spacing:2px; margin-top:8px; text-align:center;}
+
+  /* Closing monologue */
+  #screen-closing .monologue{
+    max-width:520px; text-align:center; font-size:17px; line-height:2.1; min-height:260px;
+  }
+  #screen-closing .monologue .line{opacity:0; transition:opacity .8s ease;}
+  #screen-closing .monologue .line.show{opacity:1;}
+
+  /* Developer photo style */
+  .dev-photo {
+    width: 110px; height: 110px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--blue-glow); box-shadow: 0 0 16px rgba(79,216,255,0.5);
+    margin: 0 auto 16px; display: block;
+  }
+
+  /* Final slide */
+  .final-title{font-size:clamp(30px,6vw,50px); text-align:center; margin-bottom:4px;}
+  .final-sub{font-family:var(--font-mono); letter-spacing:3px; color:var(--purple); text-align:center; margin-bottom:6px;}
+  .final-tag{font-family:var(--font-display); font-size:clamp(16px,3vw,22px); text-align:center; color:var(--blue-glow); margin-bottom:26px;}
+  .qr-box{
+    background:rgba(255,255,255,0.03); border:1px solid var(--line); border-radius:8px;
+    padding:22px; text-align:center; width:min(340px,88vw);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .qr-box img{ width:180px; height:180px; margin-top:12px; border-radius:6px; background:#fff; padding:8px;}
+  .fp-final{
+    margin-top:22px; font-family:var(--font-mono); color:var(--blue-glow); font-size:14px; letter-spacing:2px;
+    text-align: center;
+  }
+  .total-fp-num{font-size:26px; color:var(--white); font-family:var(--font-display);}
+
+  .skip-note{position:absolute; bottom:14px; left:50%; transform:translateX(-50%); font-family:var(--font-mono); font-size:10px; color:var(--dim); opacity:.6; z-index:60;}
+
+  @media (max-width:520px){
+    .mission-panel{padding:22px 16px;}
+    .choice-btn{font-size:13.5px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bgcanvas"></canvas>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+
+  <div id="hud">
+    <div class="fp-badge">FUTURE POINT <b id="fpValue">0</b></div>
+    <button id="muteBtn" aria-label="Bisukan suara">🔊</button>
+  </div>
+
+  <div class="screen active" id="screen-cover">
+    <div class="cover-inner">
+      <div class="cover-sub">TRANSMISI DITERIMA · 03:14 AM</div>
+      <h1 class="cover-title glow-text">MISSION<br>FUTURE ME</h1>
+      <p class="cover-tag">"Setiap keputusan kecil hari ini membentuk masa depanmu."</p>
+      <div class="cover-time" id="clock">00:00:00</div>
+      
+      <div class="auth-box">
+        <input type="text" id="studentName" class="cyber-input" placeholder="NAMA LENGKAP SISWA" autocomplete="off">
+        <input type="text" id="studentClass" class="cyber-input" placeholder="KELAS (Contoh: X-1)" autocomplete="off">
+      </div>
+
+      <div style="margin-top:12px;">
+        <button class="btn" id="btnStart">▶ Mulai Misi</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-message">
+    <div class="phone">
+      <div class="phone-head"><span>PESAN MASUK</span><span id="clock2">00:00</span></div>
+      <div class="msg-label">📡 SUMBER TAK DIKENAL</div>
+      <div id="msgBody"></div>
+      <div style="text-align:center; margin-top:18px;">
+        <button class="btn" id="btnYes" disabled>Ya</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-map">
+    <div class="map-wrap">
+      <div class="eyebrow">MISSION MAP</div>
+      <h2 class="map-title glow-text">Pilih Jalur Masa Depanmu</h2>
+      <div class="map-list" id="mapList"></div>
+      <div style="margin-top:28px;">
+        <button class="btn" id="btnEnterMission">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-scenario">
+    <div class="mission-panel">
+      <div class="mission-tag" id="missionTag">MISSION 01</div>
+      <h3 class="mission-title glow-text" id="missionTitle">HARI PERTAMA</h3>
+      <p class="mission-scenario" id="missionScenario"></p>
+      <div class="timer-wrap">
+        <div class="timer-label"><span>Waktu memutuskan</span><span id="timerText">20s</span></div>
+        <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+      </div>
+      <div class="choices" id="choicesWrap"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-reaction">
+    <div class="mission-panel">
+      <div class="futureme">
+        <div class="fm-avatar"></div>
+        <div>
+          <div class="fm-name">FUTURE ME</div>
+          <div class="fm-bubble" id="fmReactionText"></div>
+        </div>
+      </div>
+      <div style="text-align:right; margin-top:22px;">
+        <button class="btn" id="btnSeeResult">Lihat Hasil</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-result">
+    <div class="mission-panel">
+      <div class="result-year" id="resultYear">2029</div>
+      <div class="result-sem" id="resultSem">Semester 1</div>
+      <div class="result-lines" id="resultLines"></div>
+      <span class="points-pop" id="resultPoints">+10 Future Point</span>
+      <div class="no-wrong">Tidak ada kata "SALAH" — hanya jalur yang berbeda.</div>
+      <div style="text-align:right; margin-top:22px;">
+        <button class="btn" id="btnNextMission">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-transition">
+    <div class="loading-wrap">
+      <div class="loading-label">UPDATING TIMELINE...</div>
+      <div class="loading-bar"><div class="loading-fill" id="loadFill"></div></div>
+      <div class="loading-pct" id="loadPct">0%</div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-complete">
+    <div style="text-align:center;">
+      <h2 class="complete-title glow-text">MISSION COMPLETE</h2>
+      <div class="complete-sub">SELURUH JALUR TELAH DIPETAKAN</div>
+      <div style="margin-top:26px;"><button class="btn" id="btnGoClosing">Lanjutkan</button></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-closing">
+    <div class="futureme" style="margin-bottom:22px;">
+      <div class="fm-avatar"></div>
+      <div class="fm-name">FUTURE ME</div>
+    </div>
+    <div class="monologue" id="monologueWrap"></div>
+    <div style="margin-top:24px;"><button class="btn" id="btnGoDeveloper" style="display:none;">Lanjutkan</button></div>
+  </div>
+
+  <div class="screen" id="screen-developer">
+    <div class="mission-panel" style="text-align: center;">
+      <div class="eyebrow" style="margin-bottom: 14px;">PENGEMBANG GAME</div>
+      
+      <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgU5VOhPxcR0m5wiGWwt9LetvmxcBVr-v71eb165LidFPqK_JthAtW5HEsIbD362EXGrlmlfHPoEEDn0MM2X-S6idhD5Eh2vFOdXxg-Bv2lCpuM3_51W3CIhsbiZbEsuUqQ11G6H3OFZQCRMtXhX0uYhzJoK3SzzxnJKpgA7hMWWb3WPWmT12GbMcmdZ2E/s5184/_MG_1539++.jpg" class="dev-photo" alt="Desi Susanti">
+      
+      <h3 class="glow-text" style="font-size: 26px; margin-bottom: 4px;">DESI SUSANTI, S.PD., M.PD.</h3>
+      <div style="font-family: var(--font-mono); color: var(--blue-glow); font-size: 13px; letter-spacing: 2px; margin-bottom: 16px;">
+        WAKIL KEPALA SEKOLAH BAGIAN KURIKULUM
+      </div>
+      <p style="color: var(--dim); font-size: 15px; line-height: 1.6; margin-bottom: 26px;">
+        SMA NEGERI 1 SENDAWAR
+      </p>
+      <button class="btn" id="btnGoFinal">Buka Lembar Refleksi</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-final">
+    <h2 class="final-title glow-text">MISSION COMPLETE</h2>
+    <div class="final-sub">WELCOME TO SMA NEGERI 1 SENDAWAR</div>
+    <div class="final-tag">YOUR FUTURE STARTS TODAY</div>
+    <div class="qr-box">
+      <div class="eyebrow" style="margin-bottom:12px;">Refleksi Akhir</div>
+      
+      <a href="https://bit.ly/4pn53uO" target="_blank" class="btn" style="display: block; width: 100%; text-align: center; text-decoration: none; margin-bottom: 4px;">
+        🔗 ISI GOOGLE FORM
+      </a>
+      
+      <div id="qrHolder"></div>
+      
+      <div style="font-size:12px; color:var(--dim); margin-top:14px; font-family:var(--font-mono);">
+        "Satu kebiasaan apa yang akan kamu mulai besok?"
+      </div>
+    </div>
+    <div class="fp-final">TOTAL FUTURE POINT<br><span class="total-fp-num" id="finalFp">0</span></div>
+  </div>
+
+  <div class="skip-note" id="skipNote"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= AUDIO SYNTHESIZER ================= */
+  let audioCtx = null, muted = false;
+  // PERBAIKAN DI SINI: Menghapus tanda titik koma (;) yang salah sebelum kurung kurawal
+  function ctx() { if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } return audioCtx; }
+  
+  function beep(freq, dur, type, vol){
+    if(muted) return;
+    try{
+      const c = ctx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
+      gain.gain.value = (vol!==undefined?vol:0.06);
+      osc.connect(gain); gain.connect(c.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+      osc.stop(c.currentTime + dur);
+    }catch(e){}
+  }
+  function sfxClick(){ beep(520,0.08,'square',0.05); }
+  function sfxNotif(){ beep(880,0.12,'sine',0.05); setTimeout(()=>beep(1180,0.15,'sine',0.05),110); }
+  function sfxGood(){ beep(660,0.1,'triangle',0.05); setTimeout(()=>beep(990,0.18,'triangle',0.05),100); }
+  function sfxSoft(){ beep(340,0.18,'sine',0.045); }
+
+  document.getElementById('muteBtn').addEventListener('click', function(){
+    muted = !muted;
+    this.textContent = muted ? '🔇' : '🔊';
+  });
+
+  /* ================= CANVAS HOLOGRAM BACKGROUND ================= */
+  const canvas = document.getElementById('bgcanvas');
+  const cx = canvas.getContext('2d');
+  let W,H,particles=[];
+  function resize(){
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+  window.addEventListener('resize', resize);
+
+  function initParticles(){
+    particles = [];
+    const count = Math.min(70, Math.floor((W*H)/18000));
+    for(let i=0;i<count;i++){
+      particles.push({
+        x: Math.random()*W, y: Math.random()*H,
+        r: Math.random()*1.6+0.4,
+        vy: -(Math.random()*0.25+0.05),
+        vx: (Math.random()-0.5)*0.08,
+        a: Math.random()*0.6+0.2
+      });
+    }
+  }
+
+  const lines = [];
+  function initLines(){
+    lines.length = 0;
+    for(let i=0;i<5;i++){
+      lines.push({ y: Math.random()*H, speed: Math.random()*0.15+0.05, o: Math.random()*0.08+0.03 });
+    }
+  }
+
+  function drawBg(t){
+    cx.clearRect(0,0,W,H);
+    const grad = cx.createRadialGradient(W/2,H*0.15,0,W/2,H*0.15,W*0.7);
+    grad.addColorStop(0,'rgba(47,111,237,0.10)');
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle = grad;
+    cx.fillRect(0,0,W,H);
+
+    cx.fillStyle = 'rgba(10,16,38,0.9)';
+    const baseY = H*0.82;
+    cx.beginPath();
+    cx.moveTo(0,H);
+    cx.lineTo(0,baseY);
+    cx.lineTo(W*0.08,baseY);
+    cx.lineTo(W*0.08,baseY-H*0.05);
+    cx.lineTo(W*0.22,baseY-H*0.05);
+    cx.lineTo(W*0.22,baseY-H*0.14);
+    cx.lineTo(W*0.5,baseY-H*0.14);
+    cx.lineTo(W*0.5,baseY-H*0.05);
+    cx.lineTo(W*0.62,baseY-H*0.05);
+    cx.lineTo(W*0.62,baseY);
+    cx.lineTo(W*0.78,baseY);
+    cx.lineTo(W*0.78,baseY-H*0.08);
+    cx.lineTo(W,baseY-H*0.08);
+    cx.lineTo(W,H);
+    cx.closePath();
+    cx.fill();
+
+    lines.forEach(l=>{
+      l.y += l.speed;
+      if(l.y>H) l.y = 0;
+      cx.strokeStyle = `rgba(79,216,255,${l.o})`;
+      cx.lineWidth = 1;
+      cx.beginPath();
+      cx.moveTo(0,l.y);
+      cx.lineTo(W,l.y);
+      cx.stroke();
+    });
+
+    particles.forEach(p=>{
+      p.y += p.vy; p.x += p.vx;
+      if(p.y< -5){ p.y = H+5; p.x = Math.random()*W; }
+      const flicker = 0.5 + 0.5*Math.sin(t/600 + p.x);
+      cx.fillStyle = `rgba(200,225,255,${p.a*flicker})`;
+      cx.beginPath();
+      cx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      cx.fill();
+    });
+
+    requestAnimationFrame(drawBg);
+  }
+  resize(); initParticles(); initLines();
+  requestAnimationFrame(drawBg);
+
+  /* ================= REAL-TIME CLOCK ================= */
+  function tickClock(){
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const ss = String(now.getSeconds()).padStart(2,'0');
+    const el = document.getElementById('clock');
+    const el2 = document.getElementById('clock2');
+    if(el) el.textContent = `${hh}:${mm}:${ss}`;
+    if(el2) el2.textContent = `${hh}:${mm}`;
+  }
+  tickClock(); setInterval(tickClock,1000);
+
+  /* ================= SCREEN MANAGER ================= */
+  const screens = {};
+  document.querySelectorAll('.screen').forEach(s=> screens[s.id]=s );
+  function show(id){
+    Object.values(screens).forEach(s=>s.classList.remove('active'));
+    screens[id].classList.add('active');
+  }
+
+  /* ================= GAME STATES ================= */
+  let futurePoints = 0;
+  let currentMissionIndex = 0;
+  let currentChoiceTier = null;
+  let timerInterval = null;
+  let studentName = "";
+  let studentClass = "";
+
+  const hud = document.getElementById('hud');
+  const fpValueEl = document.getElementById('fpValue');
+  function addPoints(n){
+    futurePoints += n;
+    fpValueEl.textContent = futurePoints;
+    fpValueEl.parentElement.style.transform = 'scale(1.15)';
+    setTimeout(()=> fpValueEl.parentElement.style.transform='scale(1)', 180);
+  }
+
+  /* ================= SIMULATION DATA ================= */
+  const missions = [
+    {
+      title:"HARI PERTAMA",
+      scenario:"Guru selesai menjelaskan aturan sekolah. Suasana kelas masih terasa asing. Apa keputusanmu?",
+      choices:[
+        {tag:'A', cls:'choice-a', text:'Mengobrol bersama teman.', tier:'mid'},
+        {tag:'B', cls:'choice-b', text:'Mencatat informasi penting.', tier:'best'},
+        {tag:'C', cls:'choice-c', text:'Menganggap semua bisa dipelajari nanti.', tier:'low'}
+      ],
+      sem:'Semester 1',
+      results:{
+        best:['Kamu tidak pernah terlambat.','Semua tugas selesai tepat waktu.','Guru mulai mengenalmu sebagai siswa yang disiplin.'],
+        mid:['Kamu cepat akrab dengan teman sekelas.','Beberapa informasi penting sempat terlewat.','Kamu belajar menyeimbangkan sosial dan fokus.'],
+        low:['Kamu lupa beberapa aturan penting.','Kamu mulai tertinggal informasi.','Tidak apa-apa, masih ada kesempatan memperbaikinya.']
+      }
+    },
+    {
+      title:"PERTEMANAN",
+      scenario:"Saat istirahat, kamu melihat siswa baru duduk sendirian di kantin, terlihat canggung. Apa keputusanmu?",
+      choices:[
+        {tag:'A', cls:'choice-a', text:'Mengajaknya bergabung dan berkenalan.', tier:'best'},
+        {tag:'B', cls:'choice-b', text:'Melihat dari jauh, mungkin nanti saja.', tier:'mid'},
+        {tag:'C', cls:'choice-c', text:'Sibuk dengan HP sendiri, tidak memperhatikan.', tier:'low'}
+      ],
+      sem:'Semester 1',
+      results:{
+        best:['Kamu membuka pintu pertemanan baru.','Siswa itu mulai merasa diterima di kelas.','Reputasimu sebagai teman yang hangat mulai terbentuk.'],
+        mid:['Kamu akhirnya menyapa beberapa hari kemudian.','Pertemanan tetap terbentuk, meski butuh waktu.','Tidak ada yang terlambat untuk memulai.'],
+        low:['Kesempatan itu berlalu begitu saja.','Siswa baru itu menemukan teman lain duluan.','Masih banyak kesempatan lain untuk terhubung.']
+      }
+    },
+    {
+      title:"BELAJAR",
+      scenario:"Guru menerangkan materi baru yang cukup sulit. Beberapa temanmu mulai mengobrol di belakang. Apa keputusanmu?",
+      choices:[
+        {tag:'A', cls:'choice-a', text:'Tetap fokus mencatat dan bertanya jika bingung.', tier:'best'},
+        {tag:'B', cls:'choice-b', text:'Sesekali mengobrol, tapi tetap dengar sebagian.', tier:'mid'},
+        {tag:'C', cls:'choice-c', text:'Ikut mengobrol, berpikir bisa belajar sendiri nanti.', tier:'low'}
+      ],
+      sem:'Semester 2',
+      results:{
+        best:['Materi sulit itu justru jadi favoritmu.','Kamu berani bertanya tanpa ragu.','Pemahamanmu jauh di atas rata-rata kelas.'],
+        mid:['Kamu memahami sebagian besar materi.','Ada beberapa bagian yang perlu dipelajari ulang.','Cukup baik, dengan sedikit usaha ekstra.'],
+        low:['Materi itu terasa asing saat ujian tiba.','Belajar sendiri ternyata lebih sulit dari dugaan.','Ini bisa jadi pelajaran berharga untuk ke depan.']
+      }
+    },
+    {
+      title:"TUGAS",
+      scenario:"Tugas kelompok baru saja dibagikan. Tenggat waktunya seminggu lagi. Apa keputusanmu?",
+      choices:[
+        {tag:'A', cls:'choice-a', text:'Membuat jadwal dan mulai dari sekarang.', tier:'best'},
+        {tag:'B', cls:'choice-b', text:'Menunggu teman lain memulai duluan.', tier:'mid'},
+        {tag:'C', cls:'choice-c', text:'Menunda karena merasa waktunya masih lama.', tier:'low'}
+      ],
+      sem:'Semester 2',
+      results:{
+        best:['Tugas selesai tiga hari sebelum tenggat.','Kelompokmu jadi contoh kerja sama yang baik.','Kamu dipercaya jadi koordinator tugas berikutnya.'],
+        mid:['Tugas selesai, meski agak terburu-buru.','Kerja kelompok berjalan cukup lancar.','Kamu belajar pentingnya inisiatif.'],
+        low:['Tugas dikerjakan semalam suntuk.','Hasilnya jauh dari maksimal.','Pengalaman ini jadi pengingat untuk lain kali.']
+      }
+    },
+    {
+      title:"UJIAN",
+      scenario:"Jam menunjukkan 23.47. Lampu kamar masih menyala, buku pelajaran masih terbuka. Besok ada ujian. Apa keputusanmu?",
+      choices:[
+        {tag:'A', cls:'choice-a', text:'Tidur cukup, review ringkasan singkat besok pagi.', tier:'best'},
+        {tag:'B', cls:'choice-b', text:'Memaksakan diri belajar sampai larut malam.', tier:'mid'},
+        {tag:'C', cls:'choice-c', text:'Main HP dulu sebentar, belajar nanti.', tier:'low'}
+      ],
+      sem:'Semester 2',
+      results:{
+        best:['Kamu bangun segar dan pikiran jernih.','Jawaban ujian mengalir dengan tenang.','Nilai ujianmu jadi salah satu yang terbaik.'],
+        mid:['Kamu mengantuk saat mengerjakan soal.','Beberapa jawaban tertukar karena kelelahan.','Hasilnya cukup, meski tidak maksimal.'],
+        low:['Waktu belajar habis tanpa terasa.','Kamu masuk ruang ujian dengan persiapan minim.','Ini jadi pelajaran soal mengatur waktu.']
+      }
+    },
+    {
+      title:"NILAI",
+      scenario:"Hasil ulangan dibagikan. Nilaimu tidak sesuai harapan. Apa keputusanmu?",
+      choices:[
+        {tag:'A', cls:'choice-a', text:'Bertanya ke guru bagian mana yang keliru.', tier:'best'},
+        {tag:'B', cls:'choice-b', text:'Kecewa sebentar, lalu lanjut belajar seperti biasa.', tier:'mid'},
+        {tag:'C', cls:'choice-c', text:'Menyalahkan soal yang "terlalu sulit".', tier:'low'}
+      ],
+      sem:'Semester 3',
+      results:{
+        best:['Kamu memahami letak kesalahanmu.','Ulangan berikutnya nilaimu naik signifikan.','Guru melihat usahamu untuk terus berkembang.'],
+        mid:['Kamu tetap melanjutkan rutinitas belajar.','Nilai berikutnya perlahan membaik.','Konsistensi kecil mulai membuahkan hasil.'],
+        low:['Kesalahan yang sama terulang di ulangan berikutnya.','Kamu belum menemukan akar masalahnya.','Selalu ada semester berikutnya untuk bangkit.']
+      }
+    },
+    {
+      title:"KARAKTER",
+      scenario:"Temanmu mengajak menyontek saat ulangan kecil berlangsung. Apa keputusanmu?",
+      choices:[
+        {tag:'A', cls:'choice-a', text:'Menolak dengan baik dan percaya pada jawaban sendiri.', tier:'best'},
+        {tag:'B', cls:'choice-b', text:'Menolak, meski merasa tidak enak hati.', tier:'mid'},
+        {tag:'C', cls:'choice-c', text:'Ikut-ikutan karena takut dijauhi.', tier:'low'}
+      ],
+      sem:'Semester 4',
+      results:{
+        best:['Kamu percaya diri dengan kemampuan sendiri.','Temanmu justru menghormati keputusanmu.','Integritas itu mulai jadi bagian dari dirimu.'],
+        mid:['Situasinya sempat canggung, tapi kamu tetap teguh.','Pertemanan kalian tetap baik-baik saja.','Keberanian kecil ini penting untuk masa depan.'],
+        low:['Kamu merasa tidak nyaman setelahnya.','Kepercayaan pada dirimu sendiri sedikit menurun.','Ini kesempatan untuk mengenal nilai dirimu lebih dalam.']
+      }
+    },
+    {
+      title:"FOKUS",
+      scenario:"Layar HP-mu dipenuhi notifikasi — media sosial, obrolan kelompok, hingga game — muncul terus-menerus saat mencoba belajar. Apa keputusanmu?",
+      choices:[
+        {tag:'A', cls:'choice-a', text:'Menonaktifkan notifikasi selama waktu belajar.', tier:'best'},
+        {tag:'B', cls:'choice-b', text:'Membalas secukupnya, lalu kembali fokus.', tier:'mid'},
+        {tag:'C', cls:'choice-c', text:'Membuka satu per satu semua notifikasi.', tier:'low'}
+      ],
+      sem:'Semester 4',
+      results:{
+        best:['Waktu belajarmu jadi jauh lebih efektif.','Materi yang biasanya 1 jam selesai dalam 30 menit.','Kamu menemukan ritme fokus yang luar biasa.'],
+        mid:['Fokusmu terbagi antara obrolan dan buku.','Belajar selesai, tapi terasa sangat melelahkan.','Kamu sadar butuh manajemen waktu lebih baik.'],
+        low:['Waktu belajar habis tanpa kemajuan berarti.','Kamu mulai panik karena hari sudah terlalu larut.','HP berhasil mengendalikan perhatian penuhmu hari ini.']
+      }
+    }
+  ];
+
+  const reactionTexts = {
+    best: "Keputusan luar biasa! Jalur masa depan kita menjadi jauh lebih cerah dan terstruktur berkat langkah cerdasmu saat ini.",
+    mid: "Bagus, pilihan yang sangat realistis. Ada beberapa tantangan kecil di depan, tetapi kita masih berada di jalur aman.",
+    low: "Aduh... keputusan ini membuat hariku di masa depan sedikit berat. Tetapi tidak ada kata terlambat untuk memperbaiki arah!"
+  };
+
+  /* ================= SYSTEM LOGIC ENGINE ================= */
+
+  function typeText(el, text, speed, cb) {
+    el.innerHTML = '';
+    let i = 0;
+    function run() {
+      if (i < text.length) {
+        if (text.charAt(i) === '\n') {
+          el.innerHTML += '<br>';
+        } else {
+          el.innerHTML += text.charAt(i);
+        }
+        i++;
+        if (i % 3 === 0) beep(1000, 0.01, 'sine', 0.01);
+        setTimeout(run, speed);
+      } else {
+        if (cb) cb();
+      }
+    }
+    run();
+  }
+
+  // Cover Screen Interaction
+  document.getElementById('btnStart').addEventListener('click', () => {
+    studentName = document.getElementById('studentName').value.trim().toUpperCase();
+    studentClass = document.getElementById('studentClass').value.trim().toUpperCase();
+
+    if (!studentName || !studentClass) {
+      alert("Harap masukkan Nama dan Kelas terlebih dahulu untuk masuk ke sistem!");
+      return;
+    }
+
+    sfxClick();
+    show('screen-message');
+    
+    const welcomeMsg = `KONEKSI BERHASIL...\nSISTEM AKTIF.\n\n"Halo ${studentName} dari kelas ${studentClass}...\nAku mengirim pesan enkripsi ini dari tahun 2029.\nSetiap keputusan kecil yang kamu ambil di masa SMA besok akan membentuk jalan hidupku di sini.\n\nApakah kamu siap membantuku membangun masa depan kita?"`;
+    
+    typeText(document.getElementById('msgBody'), welcomeMsg, 25, () => {
+      document.getElementById('btnYes').removeAttribute('disabled');
+      sfxNotif();
+    });
+  });
+
+  document.getElementById('btnYes').addEventListener('click', () => {
+    sfxGood();
+    hud.classList.add('show');
+    addPoints(10); 
+    showMap();
+  });
+
+  function showMap() {
+    show('screen-map');
+    const mapList = document.getElementById('mapList');
+    mapList.innerHTML = '';
+
+    missions.forEach((m, idx) => {
+      const node = document.createElement('div');
+      node.className = 'map-node';
+      if (idx < currentMissionIndex) {
+        node.classList.add('done');
+      } else if (idx === currentMissionIndex) {
+        node.classList.add('current');
+      }
+
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+
+      const text = document.createElement('span');
+      text.textContent = `MISI 0${idx+1}: ${m.title}`;
+
+      node.appendChild(dot);
+      node.appendChild(text);
+      mapList.appendChild(node);
+    });
+  }
+
+  document.getElementById('btnEnterMission').addEventListener('click', () => {
+    sfxClick();
+    startMission();
+  });
+
+  let timerLeft = 20;
+  function startTimer() {
+    clearInterval(timerInterval);
+    timerLeft = 20;
+    const fill = document.getElementById('timerFill');
+    const txt = document.getElementById('timerText');
+    fill.style.width = '100%';
+    txt.textContent = '20s';
+
+    timerInterval = setInterval(() => {
+      timerLeft--;
+      txt.textContent = timerLeft + 's';
+      fill.style.width = (timerLeft / 20 * 100) + '%';
+
+      if (timerLeft <= 0) {
+        clearInterval(timerInterval);
+        const choices = document.querySelectorAll('.choice-btn');
+        let targetChoice = choices[choices.length - 1]; 
+        for(let btn of choices){
+          if(btn.dataset.tier === 'low') {
+            targetChoice = btn;
+            break;
+          }
+        }
+        targetChoice.click();
+      }
+    }, 1000);
+  }
+
+  function startMission() {
+    show('screen-scenario');
+    const m = missions[currentMissionIndex];
+    document.getElementById('missionTag').textContent = `MISSION 0${currentMissionIndex+1}`;
+    document.getElementById('missionTitle').textContent = m.title;
+    document.getElementById('missionScenario').textContent = m.scenario;
+
+    const wrap = document.getElementById('choicesWrap');
+    wrap.innerHTML = '';
+
+    m.choices.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className = `choice-btn ${ch.cls}`;
+      btn.dataset.tier = ch.tier;
+
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = ch.tag;
+
+      const label = document.createElement('span');
+      label.textContent = ch.text;
+
+      btn.appendChild(tag);
+      btn.appendChild(label);
+
+      btn.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        currentChoiceTier = ch.tier;
+        if(ch.tier === 'best') sfxGood();
+        else if (ch.tier === 'mid') sfxClick();
+        else sfxSoft();
+        
+        showReaction();
+      });
+
+      wrap.appendChild(btn);
+    });
+
+    startTimer();
+  }
+
+  function showReaction() {
+    show('screen-reaction');
+    const rTxt = reactionTexts[currentChoiceTier];
+    const bubble = document.getElementById('fmReactionText');
+    typeText(bubble, rTxt, 25);
+  }
+
+  document.getElementById('btnSeeResult').addEventListener('click', () => {
+    sfxClick();
+    showResult();
+  });
+
+  function showResult() {
+    show('screen-result');
+    const m = missions[currentMissionIndex];
+    const startYear = 2026;
+    const offsetYear = Math.floor(currentMissionIndex / 3);
+    document.getElementById('resultYear').textContent = startYear + offsetYear;
+    document.getElementById('resultSem').textContent = m.sem;
+
+    const linesWrap = document.getElementById('resultLines');
+    linesWrap.innerHTML = '';
+
+    const list = m.results[currentChoiceTier];
+    list.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'result-line';
+
+      const mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = '⚡';
+      mark.style.color = currentChoiceTier === 'best' ? 'var(--blue-glow)' : (currentChoiceTier === 'mid' ? 'var(--warn)' : 'var(--soft-red)');
+
+      const txt = document.createElement('span');
+      txt.textContent = item;
+
+      row.appendChild(mark);
+      row.appendChild(txt);
+      linesWrap.appendChild(row);
+    });
+
+    let award = 5;
+    if(currentChoiceTier === 'best') award = 15;
+    else if(currentChoiceTier === 'mid') award = 10;
+
+    document.getElementById('resultPoints').textContent = `+${award} Future Point`;
+    addPoints(award);
+  }
+
+  function triggerTransition(onComplete) {
+    show('screen-transition');
+    const fill = document.getElementById('loadFill');
+    const pct = document.getElementById('loadPct');
+    fill.style.width = '0%';
+    pct.textContent = '0%';
+
+    let progress = 0;
+    const loader = setInterval(() => {
+      progress += 4;
+      if (progress > 100) progress = 100;
+      fill.style.width = progress + '%';
+      pct.textContent = progress + '%';
+
+      if (progress % 20 === 0) beep(400 + progress * 4, 0.05, 'sine', 0.02);
+
+      if (progress >= 100) {
+        clearInterval(loader);
+        setTimeout(() => {
+          onComplete();
+        }, 300);
+      }
+    }, 50);
+  }
+
+  document.getElementById('btnNextMission').addEventListener('click', () => {
+    sfxClick();
+    triggerTransition(() => {
+      currentMissionIndex++;
+      if (currentMissionIndex < missions.length) {
+        showMap();
+      } else {
+        show('screen-complete');
+      }
+    });
+  });
+
+  document.getElementById('btnGoClosing').addEventListener('click', () => {
+    sfxClick();
+    startClosingMonologue();
+  });
+
+  const monologueLines = [
+    "Terima kasih telah berjuang menyelesaikan simulasi lini masa ini.",
+    "Masa depan bukanlah sekadar takdir acak tak bermakna yang terjadi begitu saja.",
+    "Setiap kebiasaan kecil, caramu menyaring distraksi, dan pilihan pergaulanmu saat ini adalah goresan kuas utama yang melukis hari esok.",
+    "Sekarang, kembalilah ke dunia nyata dengan visi besar dan komitmen baru.",
+    "Buka lembar refleksi akhir di halaman berikutnya, dan mari kita buat masa depan impian kita menjadi kenyataan nyata!"
+  ];
+
+  function startClosingMonologue() {
+    show('screen-closing');
+    const wrap = document.getElementById('monologueWrap');
+    wrap.innerHTML = '';
+    let lineIdx = 0;
+
+    function nextLine() {
+      if (lineIdx < monologueLines.length) {
+        const p = document.createElement('p');
+        p.className = 'line';
+        p.style.marginBottom = '16px';
+        wrap.appendChild(p);
+        p.classList.add('show');
+        typeText(p, monologueLines[lineIdx], 30, () => {
+          lineIdx++;
+          setTimeout(nextLine, 1200);
+        });
+      } else {
+        document.getElementById('btnGoDeveloper').style.display = 'inline-block';
+      }
+    }
+    nextLine();
+  }
+
+  document.getElementById('btnGoDeveloper').addEventListener('click', () => {
+    sfxClick();
+    show('screen-developer');
+  });
+
+  document.getElementById('btnGoFinal').addEventListener('click', () => {
+    sfxGood();
+    show('screen-final');
+    document.getElementById('finalFp').textContent = futurePoints;
+    
+    const qrHolder = document.getElementById('qrHolder');
+    qrHolder.innerHTML = '';
+    
+    const img = document.createElement('img');
+    img.src = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhuC-pm4x1BStKjGwp_SfUhZGBQGYn-7X5a0GFBTvFh0JY-oOlrUpXX82X9eiXrALLvmTkOq5ARv7qKbL1foIMiAtI3PzCsyG6zYNtzLePOoS1Z7OD0TYA8EVMGFp9IIk6vAyC7Ke6JiIzZICDVxP47vN0ZlGHV1b52WNv3fU2ltT3e6KlhQNAacHn5Ud0/s320/Qq7elD1evnbQWNp_Untitled%202026-07-15.png';
+    img.alt = 'Barcode Refleksi Akhir';
+    qrHolder.appendChild(img);
+  });
+
+})();
+</script>
+</body>
+</html>
